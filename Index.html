@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#0f766e">
+<title>Mashud Sales Manager V2</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:Arial,"Noto Sans Bengali",sans-serif;background:#f4f7f7;color:#17202a}
+button,input,select,textarea{font:inherit}button{cursor:pointer;border:0;border-radius:10px;padding:10px 13px}
+.header{position:sticky;top:0;z-index:20;background:#0f766e;color:#fff;padding:14px 15px;box-shadow:0 2px 8px #0002}
+.header h1{font-size:20px;margin:0}.header small{opacity:.9}
+.nav{display:flex;gap:7px;overflow:auto;padding:9px;background:#fff;position:sticky;top:66px;z-index:19;border-bottom:1px solid #ddd}
+.nav button{white-space:nowrap;background:#eef3f3;color:#234}.nav button.active{background:#0f766e;color:#fff}
+main{padding:12px;max-width:1100px;margin:auto}.view{display:none}.view.active{display:block}
+.cards{display:grid;grid-template-columns:repeat(2,1fr);gap:9px}.card{background:#fff;border-radius:14px;padding:13px;box-shadow:0 1px 5px #0001;margin-bottom:10px}
+.metric b{display:block;font-size:20px;margin-top:5px}.muted{color:#68737d;font-size:13px}.title{font-size:18px;font-weight:700;margin:7px 0 12px}
+.formgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}.full{grid-column:1/-1}
+label{font-size:13px;font-weight:700}input,select,textarea{width:100%;padding:10px;border:1px solid #cfd7d7;border-radius:9px;background:#fff;margin-top:5px}
+.actions{display:flex;gap:8px;flex-wrap:wrap}.primary{background:#0f766e;color:#fff}.secondary{background:#e8eeee;color:#173}.danger{background:#fee2e2;color:#991b1b}.warning{background:#fff4cc;color:#7a5600}.success{background:#dcfce7;color:#166534}
+.tablewrap{overflow:auto}.table{width:100%;border-collapse:collapse;background:#fff;font-size:13px}.table th,.table td{border:1px solid #d9dfdf;padding:7px;white-space:nowrap}.table th{background:#eaf1f1}.empty{padding:20px;text-align:center;color:#777;background:#fff;border-radius:12px}
+.badge{display:inline-block;padding:4px 7px;border-radius:99px;background:#dcfce7;color:#166534;font-size:12px}.badge.red{background:#fee2e2;color:#991b1b}.badge.yellow{background:#fff4cc;color:#7a5600}
+.search{margin-bottom:10px}.notice{background:#fff8db;border-left:4px solid #d6a400;padding:10px;border-radius:8px;margin-bottom:10px}
+.invoice-item{border:1px solid #cfd7d7;background:#fff;border-radius:12px;padding:10px;margin:9px 0}.invoice-item-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;font-weight:700}.item-grid{display:grid;grid-template-columns:2fr 1fr 1fr 1fr 1fr auto;gap:8px;align-items:end}.line-total{font-weight:700;padding:10px 4px}@media(max-width:750px){.item-grid{grid-template-columns:1fr 1fr}.item-grid .product-cell{grid-column:1/-1}.item-grid .line-total{grid-column:1/-1}}@media(max-width:650px){.formgrid{grid-template-columns:1fr}.cards{grid-template-columns:repeat(2,1fr)}.table{font-size:12px}}
+@media print{.nav,.actions,.no-print,.header{display:none!important}.view{display:none!important}.view.active{display:block!important}body{background:#fff}.card{box-shadow:none}}
+</style>
+</head>
+<body>
+<header class="header"><h1>Mashud Sales Manager</h1><small>Sales • Bag • Collection • Due • Cheque • Ledger • Reports</small></header>
+<nav class="nav">
+<button data-nav="dashboard">Dashboard</button><button data-nav="sales">Sales</button><button data-nav="collections">Collection</button>
+<button data-nav="parties">Party</button><button data-nav="cheques">Cheque</button><button data-nav="reports">Reports</button><button data-nav="settings">Backup</button>
+</nav>
+<main>
+<section id="dashboard" class="view">
+<div class="title">Dashboard <span class="muted" id="todayLabel"></span></div>
+<div class="cards">
+<div class="card metric">আজকের Sales<b id="dTodaySales">৳0</b></div>
+<div class="card metric">আজকের Bag<b id="dTodayBag">0</b></div>
+<div class="card metric">আজকের Collection<b id="dTodayCollection">৳0</b></div>
+<div class="card metric">মোট Due<b id="dDue">৳0</b></div>
+<div class="card metric">এই মাসের Sales<b id="dMonthSales">৳0</b></div>
+<div class="card metric">এই মাসের Bag<b id="dMonthBag">0</b></div>
+</div>
+<div class="card"><div class="title">Pending Cheque</div><div id="dashCheques"></div></div>
+<div class="card"><b>দ্রুত কাজ</b><div class="actions" style="margin-top:8px">
+<button class="primary" onclick="openView('sales');resetSale()">+ Sale</button>
+<button class="primary" onclick="openView('collections');resetCollection()">+ Collection</button>
+<button class="primary" onclick="openView('cheques');resetCheque()">+ Cheque</button>
+<button class="secondary" onclick="openView('parties');showPartyForm()">+ Party</button>
+</div></div>
+</section>
+
+<section id="sales" class="view">
+<div class="title">Sales Entry / Multi-Item Invoice</div>
+<div class="card"><form id="saleForm">
+<div class="formgrid">
+<div><label>Date<input id="saleDate" type="date" required></label></div>
+<div><label>Invoice No.<input id="invoiceNo" placeholder="Optional"></label></div>
+<div class="full"><label>Party<select id="saleParty" required></select></label></div>
+</div>
+<div class="notice" style="margin-top:10px">একই মেমোতে একাধিক Product যোগ করুন। যেমন: 70kg মাছ রাঙা × 20 Bag + 50kg মাছ রাঙা × 20 Bag। চাইলে Bag/Rate না দিয়ে সরাসরি Line Amount-ও দিতে পারবেন।</div>
+<div id="invoiceItems"></div>
+<div class="actions" style="margin:10px 0"><button type="button" class="primary" onclick="addInvoiceItem()">+ Add Item</button><button type="button" class="secondary" onclick="resetSale()">Clear</button></div>
+<div class="card" style="background:#f0f7f7"><div class="formgrid"><div><b>Total Bag</b><div id="invoiceTotalBag">0</div></div><div><b>Grand Total</b><div id="invoiceGrandTotal">৳0</div></div></div></div>
+<div class="actions"><button class="primary">Save Complete Invoice</button></div>
+</form></div>
+<div class="card"><div class="title">Sales / Invoice List</div><div id="salesTable"></div></div>
+</section>
+<section id="collections" class="view">
+<div class="title">Collection</div>
+<div class="notice">Cash/Bank Collection এখানে সরাসরি Due কমাবে। Cheque-এর Due কমবে শুধু Cheque <b>Cleared</b> করলে—তাই একই cheque দুইবার collection হিসেবে লিখবেন না।</div>
+<div class="card"><form id="collectionForm" class="formgrid">
+<div><label>Date<input id="colDate" type="date" required></label></div>
+<div><label>Party<select id="colParty" required></select></label></div>
+<div><label>Type<select id="colType"><option>Cash</option><option>Bank</option></select></label></div>
+<div><label>Amount<input id="colAmount" type="number" min="0" step="0.01" required></label></div>
+<div class="full"><label>Remarks<textarea id="colRemarks"></textarea></label></div>
+<div class="full actions"><button class="primary">Save Collection</button><button type="button" class="secondary" onclick="resetCollection()">Clear</button></div>
+</form></div>
+<div class="card"><div class="title">Collection List</div><div id="collectionTable"></div></div>
+</section>
+
+<section id="parties" class="view">
+<div class="title">Party Management</div>
+<div class="card"><input class="search" id="partySearch" placeholder="Party name / address search"><div id="partyFormBox"></div><div class="actions"><button class="primary" onclick="showPartyForm()">+ Add Party</button></div></div>
+<div class="card"><div id="partyTable"></div></div><div id="ledgerBox"></div>
+</section>
+
+<section id="cheques" class="view">
+<div class="title">Cheque Management</div>
+<div class="card"><form id="chequeForm" class="formgrid">
+<div><label>Party<select id="chParty" required></select></label></div>
+<div><label>Cheque No.<input id="chNo" required></label></div>
+<div><label>Bank<input id="chBank"></label></div>
+<div><label>Amount<input id="chAmount" type="number" min="0" step="0.01" required></label></div>
+<div><label>Cheque Date<input id="chDate" type="date" required></label></div>
+<div><label>Deposit Date<input id="chDeposit" type="date"></label></div>
+<div><label>Reminder Date<input id="chReminder" type="date"></label></div>
+<div><label>Status<select id="chStatus"><option>Pending</option><option>Cleared</option><option>Bounced</option></select></label></div>
+<div class="full actions"><button class="primary">Save Cheque</button><button type="button" class="secondary" onclick="resetCheque()">Clear</button></div>
+</form></div>
+<div class="card"><div id="chequeTable"></div></div>
+</section>
+
+<section id="reports" class="view">
+<div class="title">Reports</div>
+<div class="card formgrid">
+<div><label>Month<input id="reportMonth" type="month"></label></div>
+<div><label>Party<select id="reportParty"></select></label></div>
+</div>
+<div class="cards">
+<div class="card metric">Sales<b id="rSales">৳0</b></div><div class="card metric">Collection<b id="rCollection">৳0</b></div>
+<div class="card metric">Bag<b id="rBag">0</b></div><div class="card metric">Due<b id="rDue">৳0</b></div>
+</div>
+<div class="card"><div class="actions no-print"><button class="primary" onclick="printCurrentReport()">Print / PDF</button><button class="secondary" onclick="exportCSV('report')">Export Monthly CSV</button><button class="secondary" onclick="exportCSV('all')">Export All CSV</button></div><div id="reportTable" style="margin-top:10px"></div></div>
+<div class="card"><div class="title">Party-wise Monthly Summary</div><div id="monthlyPartySummary"></div></div>
+<div class="card"><div class="title">Daily Summary</div><div id="dailySummary"></div></div>
+</section>
+
+<section id="settings" class="view">
+<div class="title">Backup / Restore</div>
+<div class="card">
+<p class="muted">আপনার ফোনে Data Local Storage-এ থাকে। ফোন/ব্রাউজার পরিবর্তনের আগে Backup নিন।</p>
+<div class="actions"><button class="primary" onclick="backup()">Backup JSON</button><label class="secondary" style="display:inline-block"><input id="restoreFile" type="file" accept=".json" hidden>Restore JSON</label><button class="danger" onclick="clearAll()">Delete All Data</button></div>
+</div>
+<div class="card"><b>হিসাবের নিয়ম</b><ul><li>Due = Opening Due + Sales − Cash/Bank Collection − Cleared Cheque</li><li>Pending/Bounced cheque Due কমায় না।</li><li>Bag = Sales-এর মোট Bag।</li><li>Cheque-কে আলাদা Collection হিসেবে লিখলে double counting হবে—এই V2-তে Cheque আলাদা রাখা হয়েছে।</li></ul></div>
+</section>
+</main>
+
+<script>
+const KEY="mashud_sales_manager_v2";
+let db=loadDB();
+function loadDB(){try{let x=JSON.parse(localStorage.getItem(KEY)||"");if(x&&x.parties&&x.sales&&x.collections&&x.cheques)return x}catch(e){}return{parties:[],sales:[],collections:[],cheques:[]}}
+const $=id=>document.getElementById(id);
+const money=n=>"৳"+Number(n||0).toLocaleString("en-IN",{minimumFractionDigits:0,maximumFractionDigits:2});
+const today=()=>{let d=new Date();return d.toISOString().slice(0,10)};
+const monthNow=()=>today().slice(0,7);
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2);
+const esc=s=>String(s??"").replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m]));
+const partyName=id=>db.parties.find(p=>p.id===id)?.name||"Unknown";
+const sum=(a,k)=>a.reduce((x,r)=>x+Number(r[k]||0),0);
+function save(){localStorage.setItem(KEY,JSON.stringify(db));renderAll()}
+function openView(id){document.querySelectorAll(".view").forEach(v=>v.classList.remove("active"));$(id).classList.add("active");document.querySelectorAll(".nav button").forEach(b=>b.classList.toggle("active",b.dataset.nav===id));renderAll();scrollTo(0,0)}
+document.querySelectorAll(".nav button").forEach(b=>b.onclick=()=>openView(b.dataset.nav));
+function setDate(id){if($(id))$(id).value=today()}
+function resetSale(){$("saleForm").reset();setDate("saleDate");$("saleAmount").value=0;populatePartySelects()}
+function resetCollection(){$("collectionForm").reset();setDate("colDate");populatePartySelects()}
+function resetCheque(){$("chequeForm").reset();setDate("chDate");populatePartySelects()}
+function showPartyForm(){
+$("partyFormBox").innerHTML=`<form id="partyForm" class="formgrid"><div><label>Party Name<input id="pName" required></label></div><div><label>Mobile<input id="pMobile"></label></div><div><label>Address<input id="pAddress"></label></div><div><label>Opening Due<input id="pDue" type="number" value="0" min="0" step=".01"></label></div><div class="full"><label>Notes<textarea id="pNotes"></textarea></label></div><div class="full actions"><button class="primary">Save Party</button><button type="button" class="secondary" onclick="$('partyFormBox').innerHTML=''">Cancel</button></div></form>`;
+$("partyForm").onsubmit=e=>{e.preventDefault();db.parties.push({id:uid(),name:$("pName").value.trim(),mobile:$("pMobile").value,address:$("pAddress").value,openingDue:Number($("pDue").value||0),notes:$("pNotes").value});$("partyFormBox").innerHTML="";save()}
+}
+let invoiceItemSeq=0;
+function addInvoiceItem(data={}){invoiceItemSeq++;let id="invItem_"+invoiceItemSeq,box=document.createElement("div");box.className="invoice-item";box.id=id;box.innerHTML=`<div class="invoice-item-head"><span>Item ${invoiceItemSeq}</span><button type="button" class="danger" onclick="removeInvoiceItem('${id}')">Remove</button></div><div class="item-grid"><div class="product-cell"><label>Product / Item<input class="it-product" value="${esc(data.product||"")}" placeholder="70kg মাছ রাঙা"></label></div><div><label>Bag<input class="it-bag" type="number" min="0" step="1" value="${data.bag??""}" placeholder="20"></label></div><div><label>Rate / Bag<input class="it-rate" type="number" min="0" step="0.01" value="${data.rate??""}" placeholder="Rate"></label></div><div><label>Line Amount (optional)<input class="it-amount" type="number" min="0" step="0.01" value="${data.amount??""}" placeholder="Direct amount"></label></div><div class="line-total"><span class="muted">Calculated</span><br><span class="it-total">৳0</span></div></div>`;$("invoiceItems").appendChild(box);box.querySelectorAll("input").forEach(i=>i.addEventListener("input",()=>calcInvoiceItem(box)));calcInvoiceItem(box)}
+function removeInvoiceItem(id){$(id)?.remove();recalcInvoice()}
+function calcInvoiceItem(box){let b=+box.querySelector(".it-bag").value||0,r=+box.querySelector(".it-rate").value||0,d=+box.querySelector(".it-amount").value||0;box.querySelector(".it-total").textContent=money(d>0?d:b*r);recalcInvoice()}
+function recalcInvoice(){let b=0,t=0;document.querySelectorAll(".invoice-item").forEach(x=>{let bag=+x.querySelector(".it-bag").value||0,rate=+x.querySelector(".it-rate").value||0,d=+x.querySelector(".it-amount").value||0;b+=bag;t+=d>0?d:bag*rate});$("invoiceTotalBag").textContent=b;$("invoiceGrandTotal").textContent=money(t)}
+function resetSale(){$("saleForm").reset();setDate("saleDate");invoiceItemSeq=0;$("invoiceItems").innerHTML="";addInvoiceItem();populatePartySelects()}
+$("saleForm").onsubmit=e=>{e.preventDefault();let items=[...document.querySelectorAll(".invoice-item")].map(x=>{let b=+x.querySelector(".it-bag").value||0,r=+x.querySelector(".it-rate").value||0,d=+x.querySelector(".it-amount").value||0;return{product:x.querySelector(".it-product").value.trim(),bag:b,rate:r,amount:d>0?d:b*r}});if(!$("saleParty").value)return alert("Party নির্বাচন করুন");if(!items.length)return alert("কমপক্ষে ১টি Item দিন");if(items.some(x=>!x.product||x.amount<=0))return alert("প্রতিটি Item-এর Product এবং Bag×Rate অথবা Direct Amount দিন");let inv=$("invoiceNo").value.trim()||("INV-"+Date.now());items.forEach(x=>db.sales.push({id:uid(),date:$("saleDate").value,invoice:inv,party:$("saleParty").value,product:x.product,bag:x.bag,rate:x.rate,amount:x.amount,remarks:"Multi-item invoice"}));save();resetSale();alert("Complete invoice saved: "+inv)}
+$("collectionForm").onsubmit=e=>{e.preventDefault();db.collections.push({id:uid(),date:$("colDate").value,party:$("colParty").value,type:$("colType").value,amount:Number($("colAmount").value||0),remarks:$("colRemarks").value});save();resetCollection();alert("Collection saved")}
+$("chequeForm").onsubmit=e=>{e.preventDefault();db.cheques.push({id:uid(),party:$("chParty").value,no:$("chNo").value.trim(),bank:$("chBank").value.trim(),amount:Number($("chAmount").value||0),date:$("chDate").value,deposit:$("chDeposit").value,reminder:$("chReminder").value,status:$("chStatus").value});save();resetCheque();alert("Cheque saved")}
+function populatePartySelects(){
+let opts=db.parties.map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join("");
+["saleParty","colParty","chParty"].forEach(id=>{if($(id))$(id).innerHTML=opts||'<option value="">আগে Party যোগ করুন</option>'});
+if($("reportParty"))$("reportParty").innerHTML='<option value="">All Parties</option>'+opts;
+}
+function clearedChequeTotal(pid){return sum(db.cheques.filter(c=>c.party===pid&&c.status==="Cleared"),"amount")}
+function dueFor(p){return Number(p.openingDue||0)+sum(db.sales.filter(x=>x.party===p.id),"amount")-sum(db.collections.filter(x=>x.party===p.id),"amount")-clearedChequeTotal(p.id)}
+function renderDashboard(){
+$("todayLabel").textContent=new Date().toLocaleDateString("bn-BD",{day:"numeric",month:"long",year:"numeric"});
+let ts=db.sales.filter(x=>x.date===today()),tc=db.collections.filter(x=>x.date===today());
+$("dTodaySales").textContent=money(sum(ts,"amount"));$("dTodayBag").textContent=sum(ts,"bag")+" Bag";$("dTodayCollection").textContent=money(sum(tc,"amount"));
+$("dDue").textContent=money(sum(db.parties.map(p=>({v:dueFor(p)})),"v"));let ms=db.sales.filter(x=>x.date.startsWith(monthNow()));$("dMonthSales").textContent=money(sum(ms,"amount"));$("dMonthBag").textContent=sum(ms,"bag")+" Bag";
+let pending=db.cheques.filter(c=>c.status==="Pending").sort((a,b)=>a.date.localeCompare(b.date));
+$("dashCheques").innerHTML=pending.length?pending.slice(0,7).map(c=>`<div class="card" style="margin:6px 0"><b>${esc(partyName(c.party))}</b> • ${money(c.amount)} • ${esc(c.no)} • ${c.date}</div>`).join(""):'<div class="empty">কোনো Pending Cheque নেই।</div>';
+}
+function renderSales(){
+let rows=db.sales.slice().reverse();$("salesTable").innerHTML=rows.length?`<div class="tablewrap"><table class="table"><tr><th>Date</th><th>Invoice</th><th>Party</th><th>Product</th><th>Bag</th><th>Rate</th><th>Amount</th><th></th></tr>${rows.map(r=>`<tr><td>${r.date}</td><td>${esc(r.invoice)}</td><td>${esc(partyName(r.party))}</td><td>${esc(r.product)}</td><td>${r.bag}</td><td>${money(r.rate)}</td><td>${money(r.amount)}</td><td><button class="danger" onclick="del('sales','${r.id}')">Delete</button></td></tr>`).join("")}</table></div>`:'<div class="empty">No sales yet.</div>';
+}
+function renderCollections(){
+let rows=db.collections.slice().reverse();$("collectionTable").innerHTML=rows.length?`<div class="tablewrap"><table class="table"><tr><th>Date</th><th>Party</th><th>Type</th><th>Amount</th><th>Remarks</th><th></th></tr>${rows.map(r=>`<tr><td>${r.date}</td><td>${esc(partyName(r.party))}</td><td>${esc(r.type)}</td><td>${money(r.amount)}</td><td>${esc(r.remarks)}</td><td><button class="danger" onclick="del('collections','${r.id}')">Delete</button></td></tr>`).join("")}</table></div>`:'<div class="empty">No collections yet.</div>';
+}
+function renderParties(){
+let q=($("partySearch")?.value||"").toLowerCase(),rows=db.parties.filter(p=>(p.name+" "+p.address+" "+p.mobile).toLowerCase().includes(q));
+$("partyTable").innerHTML=rows.length?`<div class="tablewrap"><table class="table"><tr><th>Party</th><th>Address</th><th>Mobile</th><th>Sales</th><th>Collection</th><th>Cleared Cheque</th><th>Due</th><th></th></tr>${rows.map(p=>`<tr><td>${esc(p.name)}</td><td>${esc(p.address)}</td><td>${esc(p.mobile)}</td><td>${money(sum(db.sales.filter(x=>x.party===p.id),"amount"))}</td><td>${money(sum(db.collections.filter(x=>x.party===p.id),"amount"))}</td><td>${money(clearedChequeTotal(p.id))}</td><td><b>${money(dueFor(p))}</b></td><td><button class="secondary" onclick="ledger('${p.id}')">Ledger</button> <button class="danger" onclick="del('parties','${p.id}')">Delete</button></td></tr>`).join("")}</table></div>`:'<div class="empty">No parties yet.</div>';
+}
+function ledger(pid){
+let p=db.parties.find(x=>x.id===pid);if(!p)return;
+let items=[...db.sales.filter(x=>x.party===pid).map(x=>({...x,kind:"Sale",debit:x.amount,credit:0,details:x.product+" / "+x.bag+" Bag"})),...db.collections.filter(x=>x.party===pid).map(x=>({...x,kind:"Collection",debit:0,credit:x.amount,details:x.type})),...db.cheques.filter(x=>x.party===pid&&x.status==="Cleared").map(x=>({...x,kind:"Cheque Cleared",debit:0,credit:x.amount,details:x.no+" / "+x.bank}))].sort((a,b)=>a.date.localeCompare(b.date));
+let bal=Number(p.openingDue||0),h=`<div class="card"><b>${esc(p.name)}</b><br>${esc(p.address)}<br>Opening Due: ${money(p.openingDue)}<br><span class="muted">${esc(p.notes)}</span></div><div class="tablewrap"><table class="table"><tr><th>Date</th><th>Details</th><th>Debit</th><th>Credit</th><th>Balance</th></tr>`;
+items.forEach(x=>{bal+=x.debit-x.credit;h+=`<tr><td>${x.date}</td><td>${x.kind}: ${esc(x.details)}</td><td>${money(x.debit)}</td><td>${money(x.credit)}</td><td>${money(bal)}</td></tr>`});
+$("ledgerBox").innerHTML=h+`</table></div><div class="card"><b>Current Due: ${money(bal)}</b></div>`;
+}
+function renderCheques(){
+let rows=db.cheques.slice().reverse();$("chequeTable").innerHTML=rows.length?`<div class="tablewrap"><table class="table"><tr><th>Party</th><th>Cheque</th><th>Bank</th><th>Amount</th><th>Cheque Date</th><th>Deposit</th><th>Reminder</th><th>Status</th><th></th></tr>${rows.map(r=>`<tr><td>${esc(partyName(r.party))}</td><td>${esc(r.no)}</td><td>${esc(r.bank)}</td><td>${money(r.amount)}</td><td>${r.date}</td><td>${r.deposit||""}</td><td>${r.reminder||""}</td><td><span class="badge ${r.status==="Pending"?"yellow":r.status==="Bounced"?"red":""}">${esc(r.status)}</span></td><td><button class="secondary" onclick="setChequeStatus('${r.id}','Cleared')">Clear</button> <button class="warning" onclick="setChequeStatus('${r.id}','Bounced')">Bounce</button> <button class="danger" onclick="del('cheques','${r.id}')">Delete</button></td></tr>`).join("")}</table></div>`:'<div class="empty">No cheques yet.</div>';
+}
+function setChequeStatus(id,status){let c=db.cheques.find(x=>x.id===id);if(c){c.status=status;save()}}
+function renderReport(){
+let m=$("reportMonth").value||monthNow(),pid=$("reportParty").value,ss=db.sales.filter(x=>x.date.startsWith(m)&&(!pid||x.party===pid)),cc=db.collections.filter(x=>x.date.startsWith(m)&&(!pid||x.party===pid)),cq=db.cheques.filter(x=>x.date.startsWith(m)&&(!pid||x.party===pid));
+$("rSales").textContent=money(sum(ss,"amount"));$("rCollection").textContent=money(sum(cc,"amount"));$("rBag").textContent=sum(ss,"bag");
+$("rDue").textContent=pid?money(dueFor(db.parties.find(p=>p.id===pid)||{openingDue:0,id:""})):money(sum(db.parties.map(p=>({v:dueFor(p)})),"v"));
+$("reportTable").innerHTML=`<div class="tablewrap"><table class="table"><tr><th>Date</th><th>Party</th><th>Product</th><th>Bag</th><th>Amount</th></tr>${ss.map(r=>`<tr><td>${r.date}</td><td>${esc(partyName(r.party))}</td><td>${esc(r.product)}</td><td>${r.bag}</td><td>${money(r.amount)}</td></tr>`).join("")||'<tr><td colspan="5">এই মাসে Sales নেই।</td></tr>'}</table></div>`;
+let parties=pid?db.parties.filter(p=>p.id===pid):db.parties;
+$("monthlyPartySummary").innerHTML=`<div class="tablewrap"><table class="table"><tr><th>Party</th><th>Sales</th><th>Bag</th><th>Collection</th><th>Cleared Cheque</th><th>Due</th></tr>${parties.map(p=>{let s=ss.filter(x=>x.party===p.id),c=cc.filter(x=>x.party===p.id),q=cq.filter(x=>x.party===p.id&&x.status==="Cleared");return `<tr><td>${esc(p.name)}</td><td>${money(sum(s,"amount"))}</td><td>${sum(s,"bag")}</td><td>${money(sum(c,"amount"))}</td><td>${money(sum(q,"amount"))}</td><td>${money(dueFor(p))}</td></tr>`}).join("")||'<tr><td colspan="6">কোনো Party নেই।</td></tr>'}</table></div>`;
+let days={};ss.forEach(x=>{if(!days[x.date])days[x.date]={bag:0,sales:0};days[x.date].bag+=x.bag;days[x.date].sales+=x.amount});cc.forEach(x=>{if(!days[x.date])days[x.date]={bag:0,sales:0};days[x.date].collection=(days[x.date].collection||0)+x.amount});
+$("dailySummary").innerHTML=`<div class="tablewrap"><table class="table"><tr><th>Date</th><th>Bag</th><th>Sales</th><th>Collection</th></tr>${Object.keys(days).sort().map(d=>`<tr><td>${d}</td><td>${days[d].bag||0}</td><td>${money(days[d].sales)}</td><td>${money(days[d].collection)}</td></tr>`).join("")||'<tr><td colspan="4">No data.</td></tr>'}</table></div>`;
+}
+function renderAll(){populatePartySelects();renderDashboard();renderSales();renderCollections();renderParties();renderCheques();renderReport()}
+function del(type,id){if(type==="parties"){if(db.sales.some(x=>x.party===id)||db.collections.some(x=>x.party===id)||db.cheques.some(x=>x.party===id)){alert("এই Party-এর transaction আছে। আগে transaction delete করুন।");return}}if(confirm("Delete this record?")){db[type]=db[type].filter(x=>x.id!==id);save()}}
+$("partySearch").oninput=renderParties;
+$("reportMonth").value=monthNow();$("reportMonth").onchange=renderReport;$("reportParty").onchange=renderReport;
+$("restoreFile").onchange=e=>{let f=e.target.files[0];if(!f)return;let r=new FileReader();r.onload=()=>{try{let x=JSON.parse(r.result);if(x.parties&&x.sales&&x.collections&&x.cheques){db=x;save();alert("Restore successful")}else throw 0}catch(e){alert("Invalid backup")}};r.readAsText(f)}
+function exportCSV(type){
+let rows,name;
+if(type==="report"){let m=$("reportMonth").value||monthNow(),pid=$("reportParty").value;rows=[["Date","Party","Product","Bag","Rate","Amount"],...db.sales.filter(r=>r.date.startsWith(m)&&(!pid||r.party===pid)).map(r=>[r.date,partyName(r.party),r.product,r.bag,r.rate,r.amount])];name="mashud-monthly-report"}
+else{rows=[["Date","Party","Product","Bag","Rate","Sale Amount","Collection Type","Collection Amount","Cheque No","Cheque Amount","Cheque Status"],...db.sales.map(r=>[r.date,partyName(r.party),r.product,r.bag,r.rate,r.amount,"","","","",""]),...db.collections.map(r=>[r.date,partyName(r.party),"","", "", "",r.type,r.amount,"","",""]),...db.cheques.map(r=>[r.date,partyName(r.party),"","","","", "", "",r.no,r.amount,r.status])];name="mashud-all-data"}
+let csv=rows.map(r=>r.map(v=>`"${String(v??"").replaceAll('"','""')}"`).join(",")).join("\n"),a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["\ufeff"+csv],{type:"text/csv;charset=utf-8"}));a.download=name+"-"+today()+".csv";a.click();
+}
+function printCurrentReport(){
+let body=$("reports").innerHTML;let w=window.open("","_blank");if(!w){alert("Browser print window blocked. Allow pop-up/print.");return}
+w.document.write(`<html><head><title>Mashud Sales Manager Report</title><style>body{font-family:Arial;padding:20px}button,.no-print{display:none!important}.card{margin:12px 0}table{border-collapse:collapse;width:100%}th,td{border:1px solid #777;padding:6px}th{background:#eee}h1{text-align:center}</style></head><body><h1>Mashud Sales Manager</h1><h2>Report - ${$("reportMonth").value}</h2>${body}</body></html>`);w.document.close();w.focus();setTimeout(()=>w.print(),500)
+}
+function backup(){let a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(db,null,2)],{type:"application/json"}));a.download="mashud-sales-backup-"+today()+".json";a.click()}
+function clearAll(){if(confirm("সব Sales, Collection, Party এবং Cheque মুছে যাবে। নিশ্চিত?")){db={parties:[],sales:[],collections:[],cheques:[]};save()}}
+setDate("saleDate");setDate("colDate");setDate("chDate");$("reportMonth").value=monthNow();openView("dashboard");resetSale();
+</script>
+</body></html>
